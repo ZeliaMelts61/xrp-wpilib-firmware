@@ -3,6 +3,8 @@
 #include <Arduino.h>
 #include <vector>
 #include <pins.h>
+#include "leds.h"
+
 
 namespace xrp {
 
@@ -23,6 +25,7 @@ void setPwmValue(int wpilibChannel, double value);
 
 // DIO Related
 bool isUserButtonPressed();
+const bool* getDigitalIn();
 void setDigitalOutput(int channel, bool value);
 
 // Line/Reflectance Sensing Related
@@ -37,5 +40,10 @@ bool rangefinderInitialized();
 float getRangefinderDistance5V();
 void rangefinderPollForData();
 void rangefinderPeriodic();
+
+//leds
+void ledsInit();
+void setLedBuffer(const std::vector<xrp::Color>&);
+
 
 } // namespace xrp

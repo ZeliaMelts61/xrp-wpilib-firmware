@@ -3,6 +3,8 @@
 #include "robot.h"
 #include "watchdog.h"
 #include "imu.h"
+#include "leds.h"
+#include <vector>
 
 // Since we might (nay, will) rollover, the fudge factor lets us deal with cases like
 // 65532, 65533, 0, 65534, 65535 by taking 0 as the new highest seq number
@@ -57,6 +59,24 @@ bool _processTaggedData(char* buffer, int start, int end) {
       bool value = buffer[start+2] == 1;
 
       xrp::setDigitalOutput(channel, value);
+    } break;
+    case XRP_TAG_LED : {
+      if (end - start < 5) {
+        return false;
+      }
+
+      int numberOfLeds = buffer[start+1];
+      int ledDataStart = start + 2;
+      
+      std::vector<xrp::Color> ledBuf;
+      for (int i = 0; i < numberOfLeds; i++) {
+        int ledStart = ledDataStart + i * 3;
+        uint8_t red = buffer[ledStart + 0];
+        uint8_t green = buffer[ledStart + 1];
+        uint8_t blue = buffer[ledStart + 2];
+        ledBuf.emplace_back(red, green, blue);
+      }
+      xrp::setLedBuffer(ledBuf);
     } break;
     default:
       success = false;

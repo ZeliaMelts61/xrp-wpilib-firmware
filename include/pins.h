@@ -39,6 +39,8 @@
 
 #define NUM_OF_ENCODERS 4
 #define NUM_OF_SERVOS 4
+#define NUM_OF_DIGITAL_IN 3
+#define NUM_OF_DIGITAL_OUT 3
 
 #define XRP_DATA_ENCODER 0x01
 #define XRP_DATA_DIO 0x02

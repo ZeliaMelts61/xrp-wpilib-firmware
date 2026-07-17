@@ -7,6 +7,8 @@
 #include <vector>
 
 #define MIN_UPDATE_TIME_MS 50
+#define LED_PIN EXTRA_DIO_7
+#define LED_POWER_PIN EXTRA_DIO_6
 
 namespace xrp {
 
@@ -32,6 +34,20 @@ std::vector<int> _servoPins = {
   SERVO_4
 };
 
+unsigned int _digitalInPins[] = {
+  BOARD_USER_BUTTON,
+  EXTRA_DIO_1,
+  EXTRA_DIO_2,
+  EXTRA_DIO_3
+};
+
+unsigned int _digitalOutPins[] = {
+  BOARD_LED,
+  EXTRA_DIO_4,
+  EXTRA_DIO_5,
+  LED_POWER_PIN,
+};
+
 std::map<int, int> _encoderWPILibChannelToNativeMap;
 
 //Encoder PIO
@@ -40,14 +56,22 @@ Encoder encoders[NUM_OF_ENCODERS];
 // Servo array
 XRPServo servos[NUM_OF_SERVOS];
 
+bool digitalIns[NUM_OF_DIGITAL_IN];
+
 
 // Reflectance
 bool _reflectanceInitialized = false;
 
 // Rangefinder
 bool _rangefinderInitialized = false;
+
+// Leds 
+bool _ledsInitialized = false;
+
 float _rangefinderDistMetres = 0.0f;
 const float RANGEFINDER_MAX_DIST_M = 4.0f;
+
+Leds _leds = Leds(LED_PIN);
 
 bool _initEncoders() {
   for(int i=0; i < NUM_OF_ENCODERS; ++i) {
@@ -102,6 +126,31 @@ bool _initServos() {
   }
 
   return success;
+}
+
+bool _initDigitalIn() {
+  for (const auto& num : _digitalInPins) {
+    pinMode(num, INPUT_PULLUP); 
+  }
+  return true;
+}
+
+bool _initDigitalOut() {
+  for (const auto& num : _digitalOutPins) {
+    pinMode(num, OUTPUT); 
+  }
+  return true;
+}
+
+void _updateDigitalIn(){
+  for (int i = 0; i < NUM_OF_DIGITAL_IN; i++) {
+    digitalIns[i]=digitalRead(_digitalInPins[i]) == LOW;
+  }
+  
+}
+
+const bool* getDigitalIn(){
+  return digitalIns;
 }
 
 #ifdef PICO_RP2350
@@ -181,9 +230,22 @@ void _pwmShutoff() {
 }
 
 void robotInit() {
-  Serial.println("[XRP] Initializing XRP Onboards");
-  pinMode(XRP_BUILTIN_LED, OUTPUT);
-  pinMode(BOARD_USER_BUTTON, INPUT_PULLUP);
+  //Serial.println("[XRP] Initializing XRP Onboards");
+  //pinMode(XRP_BUILTIN_LED, OUTPUT);
+  //pinMode(BOARD_USER_BUTTON, INPUT_PULLUP);
+
+  //pinMode(EXTRA_DIO_1, INPUT_PULLDOWN);
+
+  Serial.println("[XRP] Initializing Digital Ins");
+  if (!_initDigitalIn()) {
+   Serial.println("  - ERROR");
+  }
+
+  Serial.println("[XRP] Initializing Digital Outs");
+  if (!_initDigitalOut()) {
+   Serial.println("  - ERROR");
+  }
+  
 
   // Set up the encoder state machines
   Serial.println("[XRP] Initializing Encoders");
@@ -227,20 +289,24 @@ uint8_t robotPeriodic() {
   ret |= XRP_DATA_GENERAL;
 
   // Check for DIO (button) updates
-  bool currButtonState = isUserButtonPressed();
-  if (currButtonState != _lastUserButtonState) {
-    ret |= XRP_DATA_DIO;
-    _lastUserButtonState = currButtonState;
-  }
+  _updateDigitalIn();
+  // bool currButtonState = isUserButtonPressed();
+  // if (currButtonState != _lastUserButtonState) {
+  //   ret |= XRP_DATA_DIO;
+  //   _lastUserButtonState = currButtonState;
+  // }
 
   _lastRobotPeriodicCall = millis();
   return ret;
 }
 
+
 bool isUserButtonPressed() {
   // This is a pull up circuit, so when pressed, the pin is low
   return digitalRead(BOARD_USER_BUTTON) == LOW;
 }
+
+
 
 void robotSetEnabled(bool enabled) {
   // Prevent motors from starting with arbitrary values when enabling
@@ -296,11 +362,17 @@ void setPwmValue(int wpilibChannel, double value) {
   _setPwmValueInternal(wpilibChannel, value, false);
 }
 
+// from channel 0 to NUM_OF_DIGITAL_OUT
 void setDigitalOutput(int channel, bool value) {
-  if (channel == 1) {
-    // LED
-    digitalWrite(XRP_BUILTIN_LED, value ? HIGH : LOW);
+  if (channel >= 0 && channel < NUM_OF_DIGITAL_OUT) {
+    String output = "Setting Channel: ";
+    output+= channel + ", Pin: ";
+    output+= _digitalOutPins[channel] + ", To: " ;
+    output+= (value ? "HIGH" : "LOW");
+    Serial.println(output);
+    digitalWrite(_digitalOutPins[channel], value ? HIGH : LOW);
   }
+  
 }
 
 void reflectanceInit() {
@@ -320,6 +392,10 @@ float _readAnalogPinScaled(uint8_t pin) {
   float scaled = (float)analogRead(pin) / 4095.0f;
   return scaled;
 }
+
+// float getInputVoltage() {
+//   return _readAnalogPinScaled(INPUT_VOLTAGE_PIN) * (3.3f);
+// }
 
 float getReflectanceLeft5V() {
   if (!_reflectanceInitialized) {
@@ -401,6 +477,18 @@ void rangefinderPeriodic() {
   uint32_t bits = 0;
   memcpy(&bits, &distMetres, sizeof(bits));
   bool result = rp2040.fifo.push_nb(bits);
+}
+
+void ledsInit(){
+  _ledsInitialized = _leds.init();
+}
+
+void setLedBuffer(const std::vector<Color>& buffer){
+  if(!_ledsInitialized){
+    ledsInit();
+  }
+  _leds.setLedBuffer(buffer);
+  _leds.update();
 }
 
 } // namespace xrp
