@@ -37,8 +37,8 @@ private:
     static void put_pixel(PIO pio, uint sm, uint32_t pixel_grb);
     static void put_buffer(PIO pio, uint sm, const std::vector<Color>& buffer);
 
-    uint m_pin = null;
-    uint m_powerPin = null;
+    uint m_pin;
+    uint m_powerPin = 0u;
     bool m_initialized = false;
     std::vector<Color> m_ledBuffer;
 

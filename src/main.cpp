@@ -137,13 +137,13 @@ void sendData() {
 
   // DIO (currently just the button)
   // ptr += wpilibudp::writeDIOData(0, xrp::isUserButtonPressed(), buffer, ptr);
-  // ptr += wpilibudp::writeDIOData(0, xrp::isUserButtonPressed(), buffer, ptr);
-  // ptr += wpilibudp::writeDIOData(1, xrp::isUserButtonPressed(), buffer, ptr);
+  ptr += wpilibudp::writeDIOData(0, xrp::isUserButtonPressed(), buffer, ptr);
+  //ptr += wpilibudp::writeDIOData(1, xrp::isUserButtonPressed(), buffer, ptr);
 
   const bool* digitalIns = xrp::getDigitalIn();
   for (int i = 0; i < (NUM_OF_DIGITAL_IN); i++)
   {
-    ptr += wpilibudp::writeDIOData(i, digitalIns[i], buffer, ptr);
+    ptr += wpilibudp::writeDIOData(i+12, digitalIns[i], buffer, ptr);
   }
 
   
@@ -182,7 +182,7 @@ void sendData() {
     ptr += wpilibudp::writeAnalogData(2, xrp::getRangefinderDistance5V(), buffer, ptr);
   }
 
-  ptr += wpilibudp::writeAnalogData(3, (float)4, buffer, ptr);
+  ptr += wpilibudp::writeAnalogData(3, xrp::getInputVoltage(), buffer, ptr);
 
   // ptr should now point to 1 past the last byte
   size = ptr;

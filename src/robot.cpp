@@ -7,8 +7,8 @@
 #include <vector>
 
 #define MIN_UPDATE_TIME_MS 50
-#define LED_PIN EXTRA_DIO_7
-#define LED_POWER_PIN EXTRA_DIO_6
+#define LED_PIN EXTRA_DIO_8
+#define LED_POWER_PIN EXTRA_DIO_7
 
 namespace xrp {
 
@@ -34,17 +34,16 @@ std::vector<int> _servoPins = {
   SERVO_4
 };
 
-unsigned int _digitalInPins[] = {
-  BOARD_USER_BUTTON,
+unsigned int _digitalInPins[] = {  
   EXTRA_DIO_1,
   EXTRA_DIO_2,
-  EXTRA_DIO_3
+  EXTRA_DIO_3,
+  EXTRA_DIO_4
 };
 
 unsigned int _digitalOutPins[] = {
-  BOARD_LED,
-  EXTRA_DIO_4,
   EXTRA_DIO_5,
+  EXTRA_DIO_6,
   LED_POWER_PIN,
 };
 
@@ -92,7 +91,7 @@ int _updateEncoders() {
     auto& encoder = encoders[i];
     int next = encoder.update();
     if(next >= 8) {
-      Serial.printf("[ENC-%u] Encoder Possible PIO RX Buffer Overrun: %d\n", i, next);
+      // Serial.printf("[ENC-%u] Encoder Possible PIO RX Buffer Overrun: %d\n", i, next);
     }
     count += next;
   }
@@ -129,6 +128,7 @@ bool _initServos() {
 }
 
 bool _initDigitalIn() {
+  pinMode(BOARD_USER_BUTTON, INPUT_PULLUP);
   for (const auto& num : _digitalInPins) {
     pinMode(num, INPUT_PULLUP); 
   }
@@ -136,6 +136,8 @@ bool _initDigitalIn() {
 }
 
 bool _initDigitalOut() {
+  pinMode(XRP_BUILTIN_LED, OUTPUT);
+  digitalWrite(XRP_BUILTIN_LED, HIGH);
   for (const auto& num : _digitalOutPins) {
     pinMode(num, OUTPUT); 
   }
@@ -145,7 +147,13 @@ bool _initDigitalOut() {
 void _updateDigitalIn(){
   for (int i = 0; i < NUM_OF_DIGITAL_IN; i++) {
     digitalIns[i]=digitalRead(_digitalInPins[i]) == LOW;
+    // Serial.print("digitalIn: ");
+    // Serial.print(i);
+    // Serial.print(" Value: ");
+    // Serial.print(digitalIns[i]);
+    // Serial.println();
   }
+
   
 }
 
@@ -231,8 +239,8 @@ void _pwmShutoff() {
 
 void robotInit() {
   //Serial.println("[XRP] Initializing XRP Onboards");
-  //pinMode(XRP_BUILTIN_LED, OUTPUT);
-  //pinMode(BOARD_USER_BUTTON, INPUT_PULLUP);
+  
+
 
   //pinMode(EXTRA_DIO_1, INPUT_PULLDOWN);
 
@@ -270,6 +278,8 @@ bool robotInitialized() {
   return _robotInitialized;
 }
 
+
+
 // Return true if this actually ran
 uint8_t robotPeriodic() {
   uint8_t ret = 0;
@@ -297,6 +307,10 @@ uint8_t robotPeriodic() {
   // }
 
   _lastRobotPeriodicCall = millis();
+
+  float pinVoltage=getInputVoltage();
+  // Serial.println("Gpio 46: " + (String)pinVoltage);
+
   return ret;
 }
 
@@ -363,14 +377,20 @@ void setPwmValue(int wpilibChannel, double value) {
 }
 
 // from channel 0 to NUM_OF_DIGITAL_OUT
-void setDigitalOutput(int channel, bool value) {
-  if (channel >= 0 && channel < NUM_OF_DIGITAL_OUT) {
-    String output = "Setting Channel: ";
-    output+= channel + ", Pin: ";
-    output+= _digitalOutPins[channel] + ", To: " ;
-    output+= (value ? "HIGH" : "LOW");
-    Serial.println(output);
-    digitalWrite(_digitalOutPins[channel], value ? HIGH : LOW);
+void setDigitalOutput(int simChannel, bool value) {
+  if(simChannel==1){
+    digitalWrite(XRP_BUILTIN_LED, value ? HIGH : LOW);
+  }
+  else if (simChannel>=(12+NUM_OF_DIGITAL_IN) && simChannel<((12+NUM_OF_DIGITAL_IN)+NUM_OF_DIGITAL_OUT)) {
+    int index = simChannel-((12+NUM_OF_DIGITAL_OUT)+1); //+1 is actually a -1, cause its an index
+    // String output = "Setting Sim Channel: ";
+    // output+= simChannel;
+    // output+= ", Pin: ";
+    // output+= _digitalOutPins[index];
+    // output+= ", To: " ;
+    // output+= (value ? "HIGH" : "LOW");
+    // Serial.println(output);
+    digitalWrite(_digitalOutPins[index], value ? HIGH : LOW);
   }
   
 }
@@ -393,9 +413,17 @@ float _readAnalogPinScaled(uint8_t pin) {
   return scaled;
 }
 
-// float getInputVoltage() {
-//   return _readAnalogPinScaled(INPUT_VOLTAGE_PIN) * (3.3f);
-// }
+float getInputVoltage() {
+  
+  float inputvoltage = _readAnalogPinScaled(BOARD_VIN_MEASURE) * 3.3f;
+  inputvoltage*=4;
+
+  // Serial.print(analogRead(BOARD_VIN_MEASURE));
+  // Serial.print(" : ");
+  // Serial.print(inputvoltage);
+  // Serial.println();
+  return inputvoltage;
+}
 
 float getReflectanceLeft5V() {
   if (!_reflectanceInitialized) {

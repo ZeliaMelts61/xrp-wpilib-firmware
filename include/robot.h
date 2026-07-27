@@ -15,6 +15,9 @@ uint8_t robotPeriodic();
 // Robot control
 void robotSetEnabled(bool enabled);
 
+// Power
+float getInputVoltage();
+
 // Encoder Related
 void configureEncoder(int deviceId, int chA, int chB);
 int readEncoderRaw(int rawDeviceId);
